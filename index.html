@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Energy — Monitoring</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:        #0a0d12;
+            --surface:   #111620;
+            --surface2:  #161c28;
+            --border:    rgba(255,255,255,0.07);
+            --accent:    #00e5ff;
+            --accent2:   #7b5ea7;
+            --success:   #00e676;
+            --warning:   #ffab00;
+            --danger:    #ff3d3d;
+            --text:      #e8eaf0;
+            --muted:     #5f6882;
+        }
+
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Kanit', sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ─── SIDEBAR ─── */
+        .sidebar {
+            width: 220px;
+            min-width: 220px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            position: relative;
+        }
+
+        .logo-area {
+            padding: 24px 20px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo-area .logo-mark {
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .logo-area .logo-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px;
+            letter-spacing: 1px;
+        }
+
+        nav { flex: 1; padding: 12px 0; }
+
+        .nav-section {
+            padding: 14px 20px 6px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 20px;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 400;
+            transition: color .2s, background .2s;
+            border-left: 3px solid transparent;
+            position: relative;
+        }
+        .menu-item .icon { font-size: 16px; width: 20px; text-align: center; }
+        .menu-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+        .menu-item.active {
+            color: var(--accent);
+            background: rgba(0,229,255,0.06);
+            border-left-color: var(--accent);
+            font-weight: 500;
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        /* ─── MAIN ─── */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            background: var(--bg);
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 28px;
+            background: rgba(10,13,18,0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+        .topbar-title { font-size: 15px; font-weight: 500; color: var(--text); }
+        .topbar-date  { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--muted); }
+
+        .page { display: none; padding: 28px; animation: fadeIn .35s ease; }
+        .page.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity:0; transform:translateY(8px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        /* ─── CARD ─── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px 24px;
+            margin-bottom: 18px;
+        }
+        .card-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ─── KPI ROW ─── */
+        .kpi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 18px; }
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+        }
+        .kpi-card.blue::before  { background: var(--accent); }
+        .kpi-card.green::before { background: var(--success); }
+        .kpi-card.purple::before{ background: var(--accent2); }
+
+        .kpi-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+        .kpi-value { font-family: 'Space Mono', monospace; font-size: 26px; font-weight: 700; color: var(--text); }
+        .kpi-unit  { font-size: 12px; color: var(--muted); margin-left: 4px; }
+        .kpi-icon  { position: absolute; top: 16px; right: 18px; font-size: 22px; opacity: .3; }
+
+        /* ─── ALERTS ─── */
+        .alert-list { display: flex; flex-direction: column; gap: 10px; }
+        .alert-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .alert-item.warn  { background: rgba(255,171,0,.08);  border: 1px solid rgba(255,171,0,.2); }
+        .alert-item.info  { background: rgba(0,229,255,.06); border: 1px solid rgba(0,229,255,.15); }
+        .alert-item.error { background: rgba(255,61,61,.08);  border: 1px solid rgba(255,61,61,.2); }
+        .alert-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+        .alert-dot.warn  { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+        .alert-dot.info  { background: var(--accent);  box-shadow: 0 0 6px var(--accent); }
+        .alert-dot.error { background: var(--danger);  box-shadow: 0 0 6px var(--danger); }
+
+        /* ─── FORM ─── */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        label { font-size: 12px; color: var(--muted); letter-spacing: .5px; }
+        input, select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            padding: 10px 14px;
+            font-size: 14px;
+            font-family: 'Kanit', sans-serif;
+            outline: none;
+            transition: border-color .2s;
+            width: 100%;
+        }
+        input:focus, select:focus { border-color: var(--accent); }
+
+        .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+        .btn {
+            padding: 10px 22px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-family: 'Kanit', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            transition: opacity .2s, transform .1s;
+        }
+        .btn:active { transform: scale(.97); }
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn:hover { opacity: .85; }
+
+        /* ─── TABLE ─── */
+        table { width: 100%; border-collapse: collapse; }
+        thead tr { border-bottom: 1px solid var(--border); }
+        th {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--muted);
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            padding: 10px 14px;
+            text-align: left;
+        }
+        td {
+            padding: 13px 14px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        tbody tr:hover { background: rgba(255,255,255,0.025); }
+        tbody tr:last-child td { border-bottom: none; }
+        .num { text-align: right; font-family: 'Space Mono', monospace; font-size: 13px; }
+        .empty-row td { text-align: center; color: var(--muted); padding: 40px; font-size: 13px; }
+
+        /* ─── SUMMARY BOX ─── */
+        .summary-box {
+            margin-top: 20px;
+            padding: 18px 22px;
+            background: rgba(0,229,255,0.04);
+            border: 1px solid rgba(0,229,255,0.15);
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .summary-box .s-item { font-size: 13px; color: var(--muted); }
+        .summary-box .s-val  { font-family: 'Space Mono', monospace; font-size: 18px; color: var(--accent); font-weight: 700; }
+
+        /* ─── FILTER BAR ─── */
+        .filter-bar {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .filter-bar .form-group { flex: 0 0 200px; }
+
+        /* ─── TOAST ─── */
+        .toast {
+            position: fixed;
+            top: 20px; right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            z-index: 9999;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateX(30px);
+            transition: opacity .3s, transform .3s;
+            max-width: 340px;
+        }
+        .toast.show { opacity: 1; transform: translateX(0); pointer-events: all; }
+        .toast.danger { background: #2a0f0f; border: 1px solid rgba(255,61,61,.4); }
+        .toast.info   { background: #061e25; border: 1px solid rgba(0,229,255,.3); }
+
+        /* ─── PAGE HEADER ─── */
+        .page-header { margin-bottom: 22px; }
+        .page-header h2 { font-size: 20px; font-weight: 600; color: var(--text); }
+        .page-header p  { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+        /* ─── SENSOR GRID ─── */
+        .sensor-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 18px; }
+        .sensor-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 16px 14px;
+            position: relative;
+            overflow: hidden;
+            transition: border-color .25s;
+        }
+        .sensor-card:hover { border-color: rgba(255,255,255,0.15); }
+        .sensor-card .s-zone { font-size: 10px; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 10px; }
+        .sensor-card .s-name { font-size: 12px; color: var(--text); margin-bottom: 14px; font-weight: 500; }
+        .sensor-card .s-gauge {
+            position: relative;
+            width: 80px; height: 80px;
+            margin: 0 auto 10px;
+        }
+        .sensor-card .s-gauge svg { width:80px; height:80px; transform:rotate(-90deg); }
+        .sensor-card .s-gauge .track  { fill:none; stroke: rgba(255,255,255,0.06); stroke-width:7; }
+        .sensor-card .s-gauge .fill   { fill:none; stroke-width:7; stroke-linecap:round; transition: stroke-dashoffset 1s ease, stroke .5s; }
+        .sensor-card .s-gauge .center {
+            position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+            text-align:center; line-height:1.2;
+        }
+        .sensor-card .s-val-big { font-family:'Space Mono',monospace; font-size:17px; font-weight:700; }
+        .sensor-card .s-unit    { font-size:10px; color:var(--muted); }
+        .sensor-card .s-status  {
+            display:inline-flex; align-items:center; gap:5px;
+            font-size:11px; padding:3px 9px; border-radius:20px; margin-top:8px;
+        }
+        .sensor-card .s-status .dot {
+            width:6px; height:6px; border-radius:50%;
+        }
+        .sensor-card .s-bar-wrap { margin: 10px 0 6px; }
+        .sensor-card .s-bar-bg   { background:rgba(255,255,255,0.06); border-radius:4px; height:6px; overflow:hidden; }
+        .sensor-card .s-bar-fill { height:6px; border-radius:4px; transition: width 1s ease; }
+        .sensor-card .s-minmax   { display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:4px; }
+        .sensor-card .s-updated  { font-size:10px; color:var(--muted); margin-top:6px; }
+
+        @keyframes pulse-dot {
+            0%,100% { opacity:1; } 50% { opacity:.3; }
+        }
+        .live-dot { animation: pulse-dot 2s infinite; }
+    </style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="logo-area" style="padding:18px 16px 16px;">
+        <svg width="188" height="72" viewBox="0 0 188 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Arc top -->
+            <path d="M50,38 A38,28 0 0,1 138,38" stroke="white" stroke-width="0.5" opacity="0.15"/>
+            <!-- Arc bottom -->
+            <path d="M58,42 A30,20 0 0,1 130,42" stroke="white" stroke-width="0.3" opacity="0.08"/>
+            <!-- Circle -->
+            <circle cx="94" cy="30" r="18" stroke="white" stroke-width="1.1"/>
+            <circle cx="94" cy="30" r="13" stroke="white" stroke-width="0.4" opacity="0.3"/>
+            <!-- Power symbol -->
+            <line x1="94" y1="18" x2="94" y2="27" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <path d="M86,23 A12,12 0 1,0 102,23" stroke="white" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+            <!-- Wordmark line -->
+            <line x1="16" y1="56" x2="56" y2="56" stroke="white" stroke-width="0.4" opacity="0.2"/>
+            <!-- SMART -->
+            <text x="94" y="60" text-anchor="middle" font-family="'Kanit',sans-serif" font-size="14" font-weight="500" fill="white" letter-spacing="3">SMART</text>
+            <line x1="132" y1="56" x2="172" y2="56" stroke="white" stroke-width="0.4" opacity="0.2"/>
+            <!-- ENERGY -->
+            <text x="94" y="72" text-anchor="middle" font-family="'Kanit',sans-serif" font-size="8" font-weight="300" fill="rgba(255,255,255,0.45)" letter-spacing="5">ENERGY</text>
+        </svg>
+    </div>
+    <nav>
+        <div class="nav-section">หน้าหลัก</div>
+        <div class="menu-item active" onclick="showPage('dashboard', this)">
+            <span class="icon">📊</span> แดชบอร์ด
+        </div>
+        <div class="nav-section">ข้อมูล</div>
+        <div class="menu-item" onclick="showPage('billing', this)">
+            <span class="icon">📝</span> บันทึกค่าไฟฟ้า
+        </div>
+        <div class="menu-item" onclick="showPage('history', this)">
+            <span class="icon">📈</span> ประวัติการใช้พลังงาน
+        </div>
+        <div class="nav-section">บำรุงรักษา</div>
+        <div class="menu-item" onclick="showPage('maintenance', this)">
+            <span class="icon">🔧</span> รายงานการซ่อมแซม
+        </div>
+    </nav>
+    <div class="sidebar-footer">v1.2.0 · Smart Energy</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main-content">
+    <div class="topbar">
+        <span class="topbar-title" id="topbar-title">แดชบอร์ด</span>
+        <span class="topbar-date" id="topbar-date"></span>
+    </div>
+
+    <!-- ── DASHBOARD ── -->
+    <div id="dashboard" class="page active">
+        <div class="page-header">
+            <h2>ภาพรวมระบบ</h2>
+            <p>ข้อมูลการใช้พลังงานและการแจ้งเตือนล่าสุด</p>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card blue">
+                <div class="kpi-icon">⚡</div>
+                <div class="kpi-label">วันนี้ใช้ไปแล้ว</div>
+                <div class="kpi-value">22<span class="kpi-unit">kWh</span></div>
+            </div>
+            <div class="kpi-card green">
+                <div class="kpi-icon">💰</div>
+                <div class="kpi-label">ค่าใช้จ่ายวันนี้</div>
+                <div class="kpi-value">99<span class="kpi-unit">บาท</span></div>
+            </div>
+            <div class="kpi-card purple">
+                <div class="kpi-icon">📅</div>
+                <div class="kpi-label">สะสมเดือนนี้</div>
+                <div class="kpi-value" id="kpi-month">—<span class="kpi-unit">kWh</span></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📊 การใช้ไฟฟ้ารายวัน (สัปดาห์นี้)</div>
+            <canvas id="miniChart" height="90"></canvas>
+        </div>
+
+        <!-- SENSOR CARDS -->
+        <div class="card-title" style="margin-bottom:12px;">🌡️ ค่าเซ็นเซอร์สภาพแวดล้อม (Live)</div>
+        <div class="sensor-grid">
+
+            <!-- Temperature 1 -->
+            <div class="sensor-card" id="sc-temp1">
+                <div class="s-zone">ห้องเซิร์ฟเวอร์</div>
+                <div class="s-name">🌡️ อุณหภูมิ</div>
+                <div class="s-gauge">
+                    <svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle class="fill" id="g-temp1" cx="40" cy="40" r="32" stroke="#ff3d3d" stroke-dasharray="201" stroke-dashoffset="201"/></svg>
+                    <div class="center"><div class="s-val-big" id="v-temp1">—</div><div class="s-unit">°C</div></div>
+                </div>
+                <div class="s-bar-wrap">
+                    <div class="s-bar-bg"><div class="s-bar-fill" id="b-temp1" style="width:0%;background:#ff3d3d;"></div></div>
+                    <div class="s-minmax"><span>0°C</span><span>60°C</span></div>
+                </div>
+                <div style="text-align:center;">
+                    <span class="s-status" id="st-temp1" style="background:rgba(255,61,61,.12);color:#ff3d3d;">
+                        <span class="dot live-dot" style="background:#ff3d3d;"></span> สูงเกินกำหนด
+                    </span>
+                </div>
+                <div class="s-updated" id="upd-temp1" style="text-align:center;"></div>
+            </div>
+
+            <!-- Temperature 2 -->
+            <div class="sensor-card" id="sc-temp2">
+                <div class="s-zone">ชั้น 1</div>
+                <div class="s-name">🌡️ อุณหภูมิ</div>
+                <div class="s-gauge">
+                    <svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle class="fill" id="g-temp2" cx="40" cy="40" r="32" stroke="#00e5ff" stroke-dasharray="201" stroke-dashoffset="201"/></svg>
+                    <div class="center"><div class="s-val-big" id="v-temp2">—</div><div class="s-unit">°C</div></div>
+                </div>
+                <div class="s-bar-wrap">
+                    <div class="s-bar-bg"><div class="s-bar-fill" id="b-temp2" style="width:0%;background:#00e5ff;"></div></div>
+                    <div class="s-minmax"><span>0°C</span><span>60°C</span></div>
+                </div>
+                <div style="text-align:center;">
+                    <span class="s-status" id="st-temp2" style="background:rgba(0,230,118,.1);color:#00e676;">
+                        <span class="dot live-dot" style="background:#00e676;"></span> ปกติ
+                    </span>
+                </div>
+                <div class="s-updated" id="upd-temp2" style="text-align:center;"></div>
+            </div>
+
+            <!-- Light 1 -->
+            <div class="sensor-card" id="sc-lux1">
+                <div class="s-zone">ชั้น 1</div>
+                <div class="s-name">💡 ความเข้มแสง</div>
+                <div class="s-gauge">
+                    <svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle class="fill" id="g-lux1" cx="40" cy="40" r="32" stroke="#ffab00" stroke-dasharray="201" stroke-dashoffset="201"/></svg>
+                    <div class="center"><div class="s-val-big" id="v-lux1">—</div><div class="s-unit">lux</div></div>
+                </div>
+                <div class="s-bar-wrap">
+                    <div class="s-bar-bg"><div class="s-bar-fill" id="b-lux1" style="width:0%;background:#ffab00;"></div></div>
+                    <div class="s-minmax"><span>0</span><span>2000 lux</span></div>
+                </div>
+                <div style="text-align:center;">
+                    <span class="s-status" id="st-lux1" style="background:rgba(0,230,118,.1);color:#00e676;">
+                        <span class="dot live-dot" style="background:#00e676;"></span> ปกติ
+                    </span>
+                </div>
+                <div class="s-updated" id="upd-lux1" style="text-align:center;"></div>
+            </div>
+
+            <!-- Light 2 -->
+            <div class="sensor-card" id="sc-lux2">
+                <div class="s-zone">ชั้น 2</div>
+                <div class="s-name">💡 ความเข้มแสง</div>
+                <div class="s-gauge">
+                    <svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle class="fill" id="g-lux2" cx="40" cy="40" r="32" stroke="#7b5ea7" stroke-dasharray="201" stroke-dashoffset="201"/></svg>
+                    <div class="center"><div class="s-val-big" id="v-lux2" style="font-size:13px;">N/A</div><div class="s-unit">lux</div></div>
+                </div>
+                <div class="s-bar-wrap">
+                    <div class="s-bar-bg"><div class="s-bar-fill" id="b-lux2" style="width:0%;background:#7b5ea7;"></div></div>
+                    <div class="s-minmax"><span>0</span><span>2000 lux</span></div>
+                </div>
+                <div style="text-align:center;">
+                    <span class="s-status" id="st-lux2" style="background:rgba(255,171,0,.1);color:#ffab00;">
+                        <span class="dot" style="background:#ffab00;"></span> ขาดการติดต่อ
+                    </span>
+                </div>
+                <div class="s-updated" id="upd-lux2" style="text-align:center;">ไม่ได้รับข้อมูล</div>
+            </div>
+
+        </div>
+
+        <div class="card">
+            <div class="card-title">🔔 การแจ้งเตือนล่าสุด</div>
+            <div class="alert-list">
+                <div class="alert-item warn">
+                    <span class="alert-dot warn"></span>
+                    <span>อุณหภูมิห้องเซิร์ฟเวอร์สูงเกินกำหนด — กรุณาตรวจสอบระบบระบายความร้อน</span>
+                </div>
+                <div class="alert-item error">
+                    <span class="alert-dot error"></span>
+                    <span>ความชื้นในห้องเซิร์ฟเวอร์ต่ำกว่าเกณฑ์ที่กำหนด</span>
+                </div>
+                <div class="alert-item info">
+                    <span class="alert-dot info"></span>
+                    <span>เซ็นเซอร์วัดแสง (Lux) ชั้น 2 ขาดการติดต่อตั้งแต่ 08:45 น.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── BILLING ── -->
+    <div id="billing" class="page">
+        <div class="page-header">
+            <h2>บันทึกการใช้ไฟฟ้า</h2>
+            <p>เพิ่มรายการค่าไฟฟ้าประจำวัน</p>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📝 กรอกข้อมูล</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>วันที่บันทึก</label>
+                    <input type="date" id="trans_date">
+                </div>
+                <div class="form-group">
+                    <label>หน่วยไฟฟ้าที่ใช้ (kWh)</label>
+                    <input type="number" id="trans_unit" placeholder="0.00" min="0" step="0.01">
+                </div>
+            </div>
+            <div style="margin-top:14px; padding:12px 16px; background:var(--surface2); border-radius:8px; border:1px solid var(--border);">
+                <span style="font-size:12px; color:var(--muted);">อัตราค่าไฟฟ้า: </span>
+                <span style="font-family:'Space Mono',monospace; font-size:13px; color:var(--accent);">4.50 บาท / kWh</span>
+                &nbsp;&nbsp;
+                <span style="font-size:12px; color:var(--muted);">ยอดประเมิน: </span>
+                <span style="font-family:'Space Mono',monospace; font-size:13px; color:var(--success);" id="est-price">— บาท</span>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" onclick="saveTransaction()">บันทึกรายการ</button>
+                <button class="btn btn-secondary" onclick="clearForm()">ล้างข้อมูล</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── HISTORY ── -->
+    <div id="history" class="page">
+        <div class="page-header" style="display:flex;align-items:center;gap:16px;">
+            <svg width="52" height="52" viewBox="0 0 188 188" fill="none" style="flex-shrink:0;">
+                <circle cx="94" cy="94" r="70" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+                <circle cx="94" cy="94" r="52" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <line x1="94" y1="52" x2="94" y2="80" stroke="white" stroke-width="5" stroke-linecap="round"/>
+                <path d="M66,70 A46,46 0 1,0 122,70" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/>
+            </svg>
+            <div>
+                <h2>ประวัติการใช้พลังงาน</h2>
+                <p>รายงานออก ณ วันที่ <span id="report_gen_date"></span> · Smart Energy Monitoring System</p>
+            </div>
+        </div>
+
+        <div class="filter-bar">
+            <div class="form-group">
+                <label>กรองตามวันที่</label>
+                <input type="date" id="filter_date">
+            </div>
+            <button class="btn btn-primary" onclick="renderHistory()">กรอง</button>
+            <button class="btn btn-secondary" onclick="resetFilter()">ดูทั้งหมด</button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📈 กราฟการใช้งาน</div>
+            <canvas id="historyChart" height="90" style="margin-bottom:4px;"></canvas>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📋 รายละเอียดรายการ</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>วันที่</th>
+                        <th class="num">หน่วยที่ใช้ (kWh)</th>
+                        <th class="num">ค่าไฟฟ้า (บาท)</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+            </table>
+
+            <div class="summary-box">
+                <div>
+                    <div class="s-item">รวมหน่วยสะสม</div>
+                    <div class="s-val"><span id="sum_unit">0.00</span> <span style="font-size:13px;color:var(--muted)">kWh</span></div>
+                </div>
+                <div style="text-align:right;">
+                    <div class="s-item">รวมค่าไฟฟ้าทั้งสิ้น</div>
+                    <div class="s-val" style="color:var(--success);"><span id="sum_price">0.00</span> <span style="font-size:13px;color:var(--muted)">บาท</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ── MAINTENANCE ── -->
+    <div id="maintenance" class="page">
+        <div class="page-header">
+            <h2>รายงานการซ่อมแซมอุปกรณ์</h2>
+            <p>บันทึกและติดตามสถานะการซ่อมบำรุงอุปกรณ์ในระบบ</p>
+        </div>
+
+        <!-- KPI -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+            <div class="kpi-card blue">
+                <div class="kpi-icon">📋</div>
+                <div class="kpi-label">รายการทั้งหมด</div>
+                <div class="kpi-value" id="m-kpi-total" style="font-size:22px;">0</div>
+            </div>
+            <div class="kpi-card" style="--c:var(--warning);">
+                <div class="kpi-icon">⏳</div>
+                <div class="kpi-label">รอดำเนินการ</div>
+                <div class="kpi-value" id="m-kpi-pending" style="font-size:22px;color:var(--warning);">0</div>
+                <style>.kpi-card:nth-child(2)::before{background:var(--warning)}</style>
+            </div>
+            <div class="kpi-card" style="">
+                <div class="kpi-icon">🔨</div>
+                <div class="kpi-label">กำลังซ่อม</div>
+                <div class="kpi-value" id="m-kpi-inprog" style="font-size:22px;color:var(--accent2);">0</div>
+                <style>.kpi-card:nth-child(3)::before{background:var(--accent2)}</style>
+            </div>
+            <div class="kpi-card green">
+                <div class="kpi-icon">✅</div>
+                <div class="kpi-label">เสร็จสิ้นแล้ว</div>
+                <div class="kpi-value" id="m-kpi-done" style="font-size:22px;color:var(--success);">0</div>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div class="card">
+            <div class="card-title">🔧 บันทึกรายการซ่อมแซม</div>
+            <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr;">
+                <div class="form-group">
+                    <label>ชื่ออุปกรณ์</label>
+                    <input type="text" id="m_device" placeholder="เช่น มิเตอร์ไฟฟ้า, เซ็นเซอร์">
+                </div>
+                <div class="form-group">
+                    <label>ตำแหน่ง / โซน</label>
+                    <input type="text" id="m_location" placeholder="เช่น ชั้น 2, ห้องเซิร์ฟเวอร์">
+                </div>
+                <div class="form-group">
+                    <label>วันที่แจ้งซ่อม</label>
+                    <input type="date" id="m_report_date">
+                </div>
+                <div class="form-group">
+                    <label>ประเภทปัญหา</label>
+                    <select id="m_type">
+                        <option value="">-- เลือกประเภท --</option>
+                        <option value="electrical">ไฟฟ้า</option>
+                        <option value="sensor">เซ็นเซอร์</option>
+                        <option value="hardware">ฮาร์ดแวร์</option>
+                        <option value="network">เครือข่าย</option>
+                        <option value="other">อื่นๆ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ระดับความเร่งด่วน</label>
+                    <select id="m_priority">
+                        <option value="low">🟢 ต่ำ</option>
+                        <option value="medium" selected>🟡 ปานกลาง</option>
+                        <option value="high">🔴 สูง</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>สถานะ</label>
+                    <select id="m_status">
+                        <option value="pending">⏳ รอดำเนินการ</option>
+                        <option value="inprogress">🔨 กำลังดำเนินการ</option>
+                        <option value="done">✅ เสร็จสิ้น</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" style="margin-top:14px;">
+                <label>รายละเอียดปัญหา</label>
+                <textarea id="m_detail" rows="3"
+                    style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 14px;font-size:14px;font-family:'Kanit',sans-serif;outline:none;resize:vertical;width:100%;transition:border-color .2s;"
+                    placeholder="อธิบายอาการหรือปัญหาที่พบ..."></textarea>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" onclick="saveMaintenance()">บันทึกรายการ</button>
+                <button class="btn btn-secondary" onclick="clearMaintForm()">ล้างข้อมูล</button>
+            </div>
+        </div>
+
+        <!-- Filter & Table -->
+        <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
+                <div class="card-title" style="margin-bottom:0;">📋 รายการซ่อมแซมทั้งหมด</div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <select id="m_filter_status" onchange="renderMaintenance()"
+                        style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 12px;font-size:13px;font-family:'Kanit',sans-serif;outline:none;">
+                        <option value="">ทุกสถานะ</option>
+                        <option value="pending">รอดำเนินการ</option>
+                        <option value="inprogress">กำลังดำเนินการ</option>
+                        <option value="done">เสร็จสิ้น</option>
+                    </select>
+                    <select id="m_filter_priority" onchange="renderMaintenance()"
+                        style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 12px;font-size:13px;font-family:'Kanit',sans-serif;outline:none;">
+                        <option value="">ทุกความเร่งด่วน</option>
+                        <option value="high">สูง</option>
+                        <option value="medium">ปานกลาง</option>
+                        <option value="low">ต่ำ</option>
+                    </select>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>อุปกรณ์</th>
+                        <th>ตำแหน่ง</th>
+                        <th>ประเภท</th>
+                        <th>วันที่แจ้ง</th>
+                        <th>ความเร่งด่วน</th>
+                        <th>สถานะ</th>
+                        <th style="text-align:center;">จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="maintenanceTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+    <span id="toast-icon">⚠️</span>
+    <span id="toast-msg"></span>
+</div>
+
+<script>
+    // ── State ──
+    const RATE = 4.5;
+    let transactions = JSON.parse(localStorage.getItem('energy_trans')) || [
+        { date: '2026-03-01', unit: 12.5,  price: (12.5  * RATE).toFixed(2) },
+        { date: '2026-03-02', unit: 10.2,  price: (10.2  * RATE).toFixed(2) },
+        { date: '2026-03-03', unit: 15.0,  price: (15.0  * RATE).toFixed(2) },
+        { date: '2026-03-04', unit: 9.8,   price: (9.8   * RATE).toFixed(2) },
+        { date: '2026-03-05', unit: 13.4,  price: (13.4  * RATE).toFixed(2) },
+    ];
+
+    // ── Topbar date ──
+    const today = new Date();
+    document.getElementById('topbar-date').textContent =
+        today.toLocaleDateString('th-TH', { weekday:'short', year:'numeric', month:'short', day:'numeric' });
+
+    // ── KPI: month total ──
+    function updateKpiMonth() {
+        const m = today.getMonth(), y = today.getFullYear();
+        const total = transactions
+            .filter(t => { const d = new Date(t.date); return d.getMonth() === m && d.getFullYear() === y; })
+            .reduce((s, t) => s + parseFloat(t.unit), 0);
+        document.getElementById('kpi-month').innerHTML =
+            total.toFixed(1) + '<span class="kpi-unit">kWh</span>';
+    }
+    updateKpiMonth();
+
+    // ── Navigation ──
+    const pageTitles = {
+        dashboard:'แดชบอร์ด',
+        billing:'บันทึกค่าไฟฟ้า',
+        history:'ประวัติการใช้พลังงาน',
+        maintenance:'รายงานการซ่อมแซมอุปกรณ์'
+    };
+    function showPage(pageId, el) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        (el || document.querySelector(`[onclick*="${pageId}"]`)).classList.add('active');
+        document.getElementById('topbar-title').textContent = pageTitles[pageId] || '';
+
+        if (pageId === 'history') {
+            document.getElementById('report_gen_date').textContent =
+                today.toLocaleDateString('th-TH');
+            renderHistory();
+        }
+        if (pageId === 'maintenance') {
+            renderMaintenance();
+        }
+    }
+
+    // ── Billing: live estimate ──
+    document.getElementById('trans_unit').addEventListener('input', function () {
+        const v = parseFloat(this.value);
+        document.getElementById('est-price').textContent =
+            isNaN(v) ? '— บาท' : (v * RATE).toFixed(2) + ' บาท';
+    });
+
+    function clearForm() {
+        document.getElementById('trans_date').value = '';
+        document.getElementById('trans_unit').value = '';
+        document.getElementById('est-price').textContent = '— บาท';
+    }
+
+    function saveTransaction() {
+        const date = document.getElementById('trans_date').value;
+        const unit = parseFloat(document.getElementById('trans_unit').value);
+        if (!date || isNaN(unit) || unit <= 0) {
+            showToast('กรุณากรอกวันที่และหน่วยไฟฟ้าให้ถูกต้อง', 'danger');
+            return;
+        }
+        const price = (unit * RATE).toFixed(2);
+        transactions.push({ date, unit, price });
+        localStorage.setItem('energy_trans', JSON.stringify(transactions));
+        updateKpiMonth();
+        clearForm();
+        showToast('บันทึกข้อมูลเรียบร้อยแล้ว ✓', 'info');
+        showPage('history', document.querySelectorAll('.menu-item')[2]);
+    }
+
+    // ── History ──
+    let hChart;
+    function renderHistory() {
+        const filterDate = document.getElementById('filter_date').value;
+        let filtered = filterDate
+            ? transactions.filter(t => t.date === filterDate)
+            : [...transactions];
+
+        filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        const tbody = document.getElementById('historyTableBody');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="3">ไม่พบข้อมูลในช่วงเวลาที่เลือก</td></tr>';
+        } else {
+            tbody.innerHTML = filtered.map(t => `
+                <tr>
+                    <td>${new Date(t.date).toLocaleDateString('th-TH', {year:'numeric',month:'short',day:'numeric'})}</td>
+                    <td class="num">${parseFloat(t.unit).toFixed(2)}</td>
+                    <td class="num" style="color:var(--accent)">${parseFloat(t.price).toLocaleString('th-TH', {minimumFractionDigits:2})}</td>
+                </tr>
+            `).join('');
+        }
+
+        const totalUnit  = filtered.reduce((s, t) => s + parseFloat(t.unit), 0);
+        const totalPrice = filtered.reduce((s, t) => s + parseFloat(t.price), 0);
+        document.getElementById('sum_unit').textContent  = totalUnit.toFixed(2);
+        document.getElementById('sum_price').textContent = totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2 });
+
+        updateHistoryChart(filtered);
+    }
+
+    function resetFilter() {
+        document.getElementById('filter_date').value = '';
+        renderHistory();
+    }
+
+    function updateHistoryChart(data) {
+        const ctx = document.getElementById('historyChart').getContext('2d');
+        if (hChart) hChart.destroy();
+        const sorted = [...data].reverse();
+        hChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: sorted.map(d => d.date),
+                datasets: [
+                    {
+                        label: 'หน่วยไฟฟ้า (kWh)',
+                        data: sorted.map(d => parseFloat(d.unit)),
+                        backgroundColor: 'rgba(0,229,255,0.25)',
+                        borderColor: '#00e5ff',
+                        borderWidth: 2,
+                        borderRadius: 5,
+                        yAxisID: 'y',
+                    },
+                    {
+                        label: 'ค่าไฟ (บาท)',
+                        data: sorted.map(d => parseFloat(d.price)),
+                        type: 'line',
+                        borderColor: '#00e676',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        tension: 0.3,
+                        yAxisID: 'y1',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { labels: { color: '#5f6882', font: { family: 'Kanit' } } }
+                },
+                scales: {
+                    y:  { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#5f6882' }, position: 'left' },
+                    y1: { grid: { drawOnChartArea: false }, ticks: { color: '#5f6882' }, position: 'right' },
+                    x:  { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#5f6882' } }
+                }
+            }
+        });
+    }
+
+    // ── Dashboard mini-chart ──
+    new Chart(document.getElementById('miniChart'), {
+        type: 'bar',
+        data: {
+            labels: ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์'],
+            datasets: [{
+                label: 'kWh',
+                data: [12, 19, 13, 15, 22],
+                backgroundColor: ctx => {
+                    const g = ctx.chart.ctx.createLinearGradient(0,0,0,200);
+                    g.addColorStop(0, 'rgba(0,229,255,0.6)');
+                    g.addColorStop(1, 'rgba(0,229,255,0.05)');
+                    return g;
+                },
+                borderColor: '#00e5ff',
+                borderWidth: 1.5,
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#5f6882' } },
+                x: { grid: { display: false }, ticks: { color: '#5f6882', font: { family: 'Kanit' } } }
+            }
+        }
+    });
+
+    // ── Maintenance ──
+    const M_TYPE_LABEL = { electrical:'ไฟฟ้า', sensor:'เซ็นเซอร์', hardware:'ฮาร์ดแวร์', network:'เครือข่าย', other:'อื่นๆ' };
+    const M_STATUS_MAP = {
+        pending:    { label:'รอดำเนินการ',     color:'var(--warning)', bg:'rgba(255,171,0,.1)',  icon:'⏳' },
+        inprogress: { label:'กำลังดำเนินการ', color:'var(--accent2)', bg:'rgba(123,94,167,.12)', icon:'🔨' },
+        done:       { label:'เสร็จสิ้น',       color:'var(--success)', bg:'rgba(0,230,118,.1)',  icon:'✅' },
+    };
+    const M_PRIORITY_MAP = {
+        high:   { label:'สูง',       color:'var(--danger)',   icon:'🔴' },
+        medium: { label:'ปานกลาง',  color:'var(--warning)', icon:'🟡' },
+        low:    { label:'ต่ำ',       color:'var(--success)', icon:'🟢' },
+    };
+
+    let maintenances = JSON.parse(localStorage.getItem('energy_maint')) || [
+        { id:1, device:'มิเตอร์ไฟฟ้า A1', location:'ชั้น 1', type:'electrical', priority:'high',   status:'inprogress', date:'2026-03-10', detail:'มิเตอร์แสดงค่าผิดพลาด ต้องเปลี่ยนใหม่' },
+        { id:2, device:'เซ็นเซอร์วัดแสง', location:'ชั้น 2', type:'sensor',     priority:'medium', status:'pending',    date:'2026-03-15', detail:'ขาดการติดต่อตั้งแต่ 08:45 น.' },
+        { id:3, device:'ระบบระบายความร้อน', location:'ห้องเซิร์ฟเวอร์', type:'hardware', priority:'high', status:'pending', date:'2026-03-18', detail:'อุณหภูมิสูงเกินกำหนด ตรวจสอบพัดลม' },
+        { id:4, device:'เซ็นเซอร์ความชื้น', location:'ห้องเซิร์ฟเวอร์', type:'sensor', priority:'medium', status:'done', date:'2026-03-05', detail:'ปรับตั้งค่าใหม่และทดสอบเรียบร้อย' },
+    ];
+    let mNextId = maintenances.reduce((max,r) => Math.max(max,r.id),0) + 1;
+
+    function saveMaintData() { localStorage.setItem('energy_maint', JSON.stringify(maintenances)); }
+
+    function clearMaintForm() {
+        ['m_device','m_location','m_report_date','m_detail'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('m_type').value = '';
+        document.getElementById('m_priority').value = 'medium';
+        document.getElementById('m_status').value = 'pending';
+    }
+
+    function saveMaintenance() {
+        const device = document.getElementById('m_device').value.trim();
+        const location = document.getElementById('m_location').value.trim();
+        const date = document.getElementById('m_report_date').value;
+        const type = document.getElementById('m_type').value;
+        const priority = document.getElementById('m_priority').value;
+        const status = document.getElementById('m_status').value;
+        const detail = document.getElementById('m_detail').value.trim();
+
+        if (!device || !location || !date || !type) {
+            showToast('กรุณากรอกข้อมูลให้ครบ (อุปกรณ์, ตำแหน่ง, วันที่, ประเภท)', 'danger');
+            return;
+        }
+        maintenances.push({ id: mNextId++, device, location, type, priority, status, date, detail });
+        saveMaintData();
+        clearMaintForm();
+        renderMaintenance();
+        showToast('บันทึกรายการซ่อมแซมเรียบร้อยแล้ว ✓', 'info');
+    }
+
+    function updateMaintStatus(id, newStatus) {
+        const rec = maintenances.find(m => m.id === id);
+        if (rec) { rec.status = newStatus; saveMaintData(); renderMaintenance(); }
+    }
+
+    function deleteMaint(id) {
+        if (!confirm('ยืนยันลบรายการนี้?')) return;
+        maintenances = maintenances.filter(m => m.id !== id);
+        saveMaintData();
+        renderMaintenance();
+        showToast('ลบรายการเรียบร้อยแล้ว', 'info');
+    }
+
+    function renderMaintenance() {
+        const filterStatus   = document.getElementById('m_filter_status').value;
+        const filterPriority = document.getElementById('m_filter_priority').value;
+
+        let filtered = maintenances
+            .filter(m => !filterStatus   || m.status   === filterStatus)
+            .filter(m => !filterPriority || m.priority === filterPriority)
+            .sort((a,b) => {
+                const pOrder = { high:0, medium:1, low:2 };
+                return pOrder[a.priority] - pOrder[b.priority] || new Date(b.date) - new Date(a.date);
+            });
+
+        // KPI
+        document.getElementById('m-kpi-total').textContent   = maintenances.length;
+        document.getElementById('m-kpi-pending').textContent = maintenances.filter(m=>m.status==='pending').length;
+        document.getElementById('m-kpi-inprog').textContent  = maintenances.filter(m=>m.status==='inprogress').length;
+        document.getElementById('m-kpi-done').textContent    = maintenances.filter(m=>m.status==='done').length;
+
+        const tbody = document.getElementById('maintenanceTableBody');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="8">ไม่พบรายการในเงื่อนไขที่เลือก</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered.map((m, i) => {
+            const st = M_STATUS_MAP[m.status];
+            const pr = M_PRIORITY_MAP[m.priority];
+            const nextStatus = m.status === 'pending' ? 'inprogress' : m.status === 'inprogress' ? 'done' : null;
+            const nextLabel  = m.status === 'pending' ? 'เริ่มซ่อม' : m.status === 'inprogress' ? 'ปิดงาน' : null;
+            return `
+            <tr title="${m.detail || ''}">
+                <td style="color:var(--muted);font-size:12px;">${m.id}</td>
+                <td>
+                    <div style="font-weight:500;">${m.device}</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px;">${M_TYPE_LABEL[m.type] || m.type}</div>
+                </td>
+                <td style="font-size:13px;">${m.location}</td>
+                <td style="font-size:13px;">${M_TYPE_LABEL[m.type] || m.type}</td>
+                <td style="font-size:13px;font-family:'Space Mono',monospace;">${new Date(m.date).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}</td>
+                <td>
+                    <span style="font-size:12px;color:${pr.color};background:rgba(0,0,0,.3);padding:3px 10px;border-radius:20px;border:1px solid ${pr.color}44;">
+                        ${pr.icon} ${pr.label}
+                    </span>
+                </td>
+                <td>
+                    <span style="font-size:12px;color:${st.color};background:${st.bg};padding:4px 10px;border-radius:20px;">
+                        ${st.icon} ${st.label}
+                    </span>
+                </td>
+                <td style="text-align:center;white-space:nowrap;">
+                    ${nextStatus ? `<button class="btn btn-primary" style="padding:5px 12px;font-size:12px;margin-right:6px;" onclick="updateMaintStatus(${m.id},'${nextStatus}')">${nextLabel}</button>` : ''}
+                    <button class="btn btn-secondary" style="padding:5px 12px;font-size:12px;" onclick="deleteMaint(${m.id})">ลบ</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    // ── Sensor Simulation ──
+    const SENSORS = {
+        temp1: { min:0, max:60, normal:[18,32], val:38.4, color:'#ff3d3d', id:'temp1' },
+        temp2: { min:0, max:60, normal:[18,32], val:24.1, color:'#00e5ff', id:'temp2' },
+        lux1:  { min:0, max:2000, normal:[300,1500], val:850, color:'#ffab00', id:'lux1' },
+    };
+
+    function setGauge(id, pct, color) {
+        const circ = 2 * Math.PI * 32; // 201
+        const offset = circ * (1 - Math.min(pct, 1));
+        const el = document.getElementById('g-' + id);
+        if (el) { el.style.strokeDashoffset = offset; el.style.stroke = color; }
+    }
+
+    function setBar(id, pct, color) {
+        const el = document.getElementById('b-' + id);
+        if (el) { el.style.width = Math.min(pct * 100, 100) + '%'; el.style.background = color; }
+    }
+
+    function updateSensor(key, val) {
+        const s = SENSORS[key];
+        const pct = (val - s.min) / (s.max - s.min);
+        const isNormal = val >= s.normal[0] && val <= s.normal[1];
+
+        let color, statusText, statusStyle;
+        if (key.startsWith('temp')) {
+            if (val > 35)      { color='#ff3d3d'; statusText='⚠ สูงเกินกำหนด'; statusStyle='rgba(255,61,61,.12);color:#ff3d3d'; }
+            else if (val > 30) { color='#ffab00'; statusText='ค่อนข้างสูง';    statusStyle='rgba(255,171,0,.12);color:#ffab00'; }
+            else               { color='#00e5ff'; statusText='ปกติ';            statusStyle='rgba(0,230,118,.1);color:#00e676'; }
+        } else {
+            if (val < 200)     { color='#ff3d3d'; statusText='มืดเกินไป';      statusStyle='rgba(255,61,61,.12);color:#ff3d3d'; }
+            else if (val>1500) { color='#ffab00'; statusText='สว่างมาก';       statusStyle='rgba(255,171,0,.12);color:#ffab00'; }
+            else               { color='#ffab00'; statusText='ปกติ';            statusStyle='rgba(0,230,118,.1);color:#00e676'; }
+        }
+
+        const unit = key.startsWith('temp') ? '°C' : 'lux';
+        const dispVal = key.startsWith('lux') ? Math.round(val) : val.toFixed(1);
+
+        document.getElementById('v-' + key).textContent = dispVal;
+        document.getElementById('v-' + key).style.color = color;
+        setGauge(key, pct, color);
+        setBar(key, pct, color);
+
+        const stEl = document.getElementById('st-' + key);
+        if (stEl) {
+            stEl.style.cssText = `background:${statusStyle.split(';')[0]};${statusStyle.split(';')[1]};padding:3px 9px;border-radius:20px;font-size:11px;display:inline-flex;align-items:center;gap:5px;`;
+            stEl.innerHTML = `<span class="dot live-dot" style="background:${color};width:6px;height:6px;border-radius:50%;"></span> ${statusText}`;
+        }
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+        const updEl = document.getElementById('upd-' + key);
+        if (updEl) updEl.textContent = 'อัปเดต ' + timeStr;
+
+        s.val = val;
+    }
+
+    function tickSensors() {
+        // Simulate small fluctuations
+        updateSensor('temp1', Math.min(60, Math.max(0, SENSORS.temp1.val + (Math.random() - 0.45) * 0.6)));
+        updateSensor('temp2', Math.min(60, Math.max(0, SENSORS.temp2.val + (Math.random() - 0.5) * 0.4)));
+        updateSensor('lux1',  Math.min(2000, Math.max(0, SENSORS.lux1.val  + (Math.random() - 0.5) * 30)));
+    }
+
+    // Initial render
+    setTimeout(() => {
+        updateSensor('temp1', SENSORS.temp1.val);
+        updateSensor('temp2', SENSORS.temp2.val);
+        updateSensor('lux1',  SENSORS.lux1.val);
+        // lux2 stays offline
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+        document.getElementById('upd-lux2').textContent = 'ขาดการติดต่อตั้งแต่ 08:45 น.';
+    }, 300);
+
+    setInterval(tickSensors, 3000); // update every 3 s
+
+    // ── Toast ──
+    let toastTimer;
+    function showToast(msg, type = 'info') {
+        const el  = document.getElementById('toast');
+        const icon = document.getElementById('toast-icon');
+        const msgEl= document.getElementById('toast-msg');
+        el.className = `toast ${type}`;
+        icon.textContent = type === 'danger' ? '⚠️' : '✅';
+        msgEl.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 4500);
+    }
+
+    // Auto-alert on load
+    window.addEventListener('load', () => {
+        setTimeout(() => showToast('อุณหภูมิห้องสูงเกิน 35°C — กรุณาตรวจสอบ!', 'danger'), 1800);
+    });
+</script>
+</body>
+</html>
